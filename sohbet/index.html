@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sohbet Paneli</title>
+<!--
+ RhaelV sohbet paneli v1 (28.11.2026) - SADECE YAYINCI GORUR, yayina eklenmez.
+ - TikFinity (ws://127.0.0.1:21213) sohbetini okur. Siradan mesajlar okuma hizinda sirayla gecer, hic atlanmaz.
+ - Onemli mesajlar (soru, adinla seslenme, hediye) ustte sabit kalir; oyundaki "Okudum" tusu (Sohbet Okudum Tusu
+   modu, ws://127.0.0.1:21314) en usttekini kapatir, "Geri al" son kapananı geri getirir.
+ - Panel acikken klavyeden de: Bosluk/Enter = okudum, Backspace = geri al. Karta tiklamak da kapatir.
+ - Adres ekleri: ?adlar=rhael,rhaelv,rompereldia  ?hediye=10 (en az kac jetonluk hediye sabitlensin)  ?demo=1
+-->
+<style>
+:root{--bg:#121318;--kart:#1c1e26;--kart2:#23262f;--yazi:#eef0f5;--soluk:#8d93a3;--cizgi:#2e313c;
+ --soru:#ffd34d;--ses:#ff6fae;--hediye:#5ee0a0;--yeni:#62b6ff;--tus:#9d8cff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--yazi);font:500 18px/1.35 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--cizgi);font-size:14px;color:var(--soluk);flex:0 0 auto}
+header b{color:var(--yazi);font-size:16px;margin-right:auto}
+.d{display:inline-flex;align-items:center;gap:6px}
+.d i{width:9px;height:9px;border-radius:50%;background:#e5484d;display:inline-block}
+.d.on i{background:#3fbf6f}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+section h2{display:flex;align-items:baseline;gap:8px;padding:10px 14px 6px;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--soluk)}
+section h2 span{margin-left:auto;font-weight:600;letter-spacing:0}
+#onemli{flex:0 0 auto;max-height:58%;display:flex;flex-direction:column}
+#pin{overflow:hidden;padding:0 10px 8px;display:flex;flex-direction:column;gap:6px}
+#akisB{flex:1;display:flex;flex-direction:column;min-height:0;border-top:1px solid var(--cizgi)}
+#akis{flex:1;overflow:hidden;padding:0 10px 10px;display:flex;flex-direction:column;gap:5px}
+.m{position:relative;display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;background:var(--kart)}
+.m img,.m .harf{width:30px;height:30px;border-radius:50%;flex:0 0 auto;object-fit:cover;background:#333;display:grid;place-items:center;font-size:14px;font-weight:700}
+.m .g{min-width:0;flex:1}
+.m .ad{font-size:14px;font-weight:700;color:var(--soluk);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.m .t{font-size:19px;word-wrap:break-word;overflow-wrap:anywhere}
+.etk{font-size:11px;font-weight:800;padding:1px 6px;border-radius:4px;color:#141414;letter-spacing:.03em}
+.p{background:var(--kart2);border-left:5px solid var(--c,var(--soru));cursor:pointer}
+.p.soru{--c:var(--soru)}.p.ses{--c:var(--ses)}.p.hediye{--c:var(--hediye)}
+.p .etk{background:var(--c)}
+.p .no{position:absolute;right:10px;top:8px;font-size:12px;color:var(--soluk)}
+.p.ilk{outline:2px solid var(--tus);outline-offset:-2px}
+.m.yeni .etk.y{background:var(--yeni)}
+.m.soluk{opacity:.55}
+.m .x{font-size:13px;color:var(--soluk);font-weight:700}
+.m.cik{animation:cik .35s ease-in forwards}
+@keyframes cik{to{opacity:0;transform:translateX(30px)}}
+.m.gir{animation:gir .25s ease-out}
+@keyframes gir{from{opacity:0;transform:translateY(8px)}}
+.m .sure{position:absolute;left:0;bottom:0;height:2px;background:#3a3e4b;border-radius:0 0 0 8px;width:var(--k,100%);transition:width linear}
+.bos{padding:14px;color:var(--soluk);font-size:15px}
+.daha{padding:2px 14px 6px;color:var(--soluk);font-size:13px}
+.ipucu{padding:6px 14px;border-top:1px solid var(--cizgi);font-size:12px;color:var(--soluk);flex:0 0 auto}
+.ipucu kbd{background:#2a2d37;border-radius:4px;padding:0 5px;color:var(--yazi);font:600 12px inherit}
+</style>
+</head>
+<body>
+<header><b>Sohbet</b>
+ <span class="d" id="dTik"><i></i>TikFinity</span>
+ <span class="d" id="dTus"><i></i>Oyun tuşu</span>
+</header>
+<main>
+ <section id="onemli">
+  <h2>KAÇIRMA <span id="pinSay"></span></h2>
+  <div id="pin"></div>
+  <div class="daha" id="pinDaha" hidden></div>
+ </section>
+ <section id="akisB">
+  <h2>SOHBET <span id="sira"></span></h2>
+  <div id="akis"></div>
+ </section>
+</main>
+<div class="ipucu">Oyunda <kbd>Okudum</kbd> tuşu en üstteki önemli mesajı kapatır, <kbd>Geri al</kbd> geri getirir. Panel açıkken <kbd>Boşluk</kbd> da olur.</div>
+<script>
+(function(){
+ var q=new URLSearchParams(location.search),DEMO=q.get('demo')==='1';
+ var ADLAR=(q.get('adlar')||'rhael,rhaelv,rhaelr,rompereldia').toLocaleLowerCase('tr').split(',').map(function(s){return s.trim();}).filter(Boolean);
+ var HEDIYE_ESIK=Math.max(1,parseInt(q.get('hediye'),10)||10);
+ var GORUNUR=7;                       // flow cards on screen at once
+ var PIN_GOSTER=6;                    // pinned cards shown (rest counted)
+ var ANAHTAR='rhaelv-sohbet-panel-v1'+(DEMO?'-demo':'');
+ var S={pin:[],kapanan:[],gorulen:{},seq:0};
+ try{var k=JSON.parse(localStorage.getItem(ANAHTAR)||'null');if(k&&k.pin)S=k;}catch(e){}
+ if(DEMO)S={pin:[],kapanan:[],gorulen:{},seq:0};
+ S.gorulen=S.gorulen||{};S.kapanan=S.kapanan||[];
+ var BUGUN=new Date(Date.now()-7*3600e3).toISOString().slice(0,10); // stream day changes at 07:00
+ if(!S.ilkGun)S.ilkGun=BUGUN;
+ var ISINDI=S.ilkGun!==BUGUN; // on the very first day everyone is new, so no YENI badges yet
+ function kaydet(){try{var g=Object.keys(S.gorulen);if(g.length>4000){var y={};g.slice(-2000).forEach(function(x){y[x]=1});S.gorulen=y;}localStorage.setItem(ANAHTAR,JSON.stringify(S));}catch(e){}}
+
+ var pinEl=document.getElementById('pin'),akisEl=document.getElementById('akis');
+ var SORU=/\?|？|\b(mı|mi|mu|mü|mısın|misin|musun|müsün|mıyız|miyiz|musunuz|misiniz|nasıl|neden|niye|niçin|ne zaman|nerede|nereden|kaç|kim|hangi|what|how|why|when|where|who|which|can you|do you|are you|is it)\b/i;
+ function tur(t){
+  var l=t.toLocaleLowerCase('tr');
+  if(ADLAR.some(function(a){return l.indexOf(a)>=0;}))return 'ses';
+  if(SORU.test(l))return 'soru';
+  return '';
+ }
+ function sadeceEmoji(t){var u=t.replace(/[\s\p{P}]/gu,'');return u.length===0||/^[\p{Extended_Pictographic}\p{Emoji_Component}‍️]+$/u.test(u)||u.length<=2;}
+ function foto(d){return String(d.profilePictureUrl||(d.profilePicture&&d.profilePicture.url&&d.profilePicture.url[0])||'');}
+ function kimlik(d){return String(d.uniqueId||d.userId||d.nickname||'?');}
+ function ad(d){return String(d.nickname||d.uniqueId||'?');}
+
+ function kart(m,pinli){
+  var el=document.createElement('div');el.className='m'+(pinli?' p '+m.tur:'')+(m.yeni?' yeni':'')+(m.soluk?' soluk':'');
+  var av;
+  if(m.foto){av=new Image();av.referrerPolicy='no-referrer';av.src=m.foto;av.onerror=function(){var h=harf(m);av.replaceWith(h);};}
+  else av=harf(m);
+  el.appendChild(av);
+  var g=document.createElement('div');g.className='g';
+  var a=document.createElement('div');a.className='ad';a.append(m.ad);
+  if(pinli){var e=document.createElement('span');e.className='etk';e.textContent={soru:'SORU',ses:'SANA',hediye:'TEŞEKKÜR ET'}[m.tur]||'';a.appendChild(e);}
+  if(m.yeni){var y=document.createElement('span');y.className='etk y';y.textContent='YENİ';y.style.background='var(--yeni)';a.appendChild(y);}
+  if(m.kac>1){var x=document.createElement('span');x.className='x';x.textContent='×'+m.kac;a.appendChild(x);}
+  var t=document.createElement('div');t.className='t';t.textContent=m.metin;
+  g.appendChild(a);g.appendChild(t);el.appendChild(g);
+  return el;
+ }
+ function harf(m){var s=document.createElement('span');s.className='harf';s.textContent=(Array.from(m.ad.replace(/[^\p{L}\p{N}]/gu,''))[0]||'?').toLocaleUpperCase('tr');var h=0;for(var i=0;i<m.id.length;i++)h=(h*31+m.id.charCodeAt(i))>>>0;s.style.background='hsl('+(h%360)+' 35% 35%)';return s;}
+
+ /* ---------- pinned ---------- */
+ function pinCiz(){
+  pinEl.textContent='';
+  if(!S.pin.length){var b=document.createElement('div');b.className='bos';b.textContent='Kaçırılan önemli mesaj yok.';pinEl.appendChild(b);}
+  S.pin.slice(0,PIN_GOSTER).forEach(function(m,i){
+   var el=kart(m,true);if(i===0)el.classList.add('ilk');
+   var no=document.createElement('span');no.className='no';no.textContent=i===0?'sıradaki':'';el.appendChild(no);
+   el.onclick=function(){kapat(m.k,el);};
+   pinEl.appendChild(el);
+  });
+  var fazla=S.pin.length-PIN_GOSTER,dh=document.getElementById('pinDaha');
+  dh.hidden=fazla<=0;dh.textContent=fazla>0?'+'+fazla+' önemli mesaj daha':'';
+  document.getElementById('pinSay').textContent=S.pin.length?S.pin.length+' okunmamış':'';
+ }
+ function pinle(m){
+  // same person asking again before it was read: update the card instead of adding another
+  var eski=S.pin.find(function(p){return p.id===m.id&&p.tur===m.tur&&m.tur!=='hediye';});
+  if(eski){eski.metin+=' · '+m.metin;eski.zaman=m.zaman;}
+  else S.pin.push(m);
+  pinCiz();kaydet();
+ }
+ function kapat(k,el){
+  var i=S.pin.findIndex(function(p){return p.k===k;});if(i<0)return;
+  var m=S.pin.splice(i,1)[0];S.kapanan.push(m);if(S.kapanan.length>30)S.kapanan.shift();kaydet();
+  if(el&&el.animate){el.classList.add('cik');setTimeout(pinCiz,330);}else pinCiz();
+ }
+ function okudum(){
+  if(S.pin.length){var ilk=pinEl.querySelector('.p');kapat(S.pin[0].k,ilk);return;}
+  // nothing pinned: let the oldest flow message go now
+  if(gorunen.length){gorunen[0].bitis=0;akisTik();}
+ }
+ function geri(){var m=S.kapanan.pop();if(!m)return;S.pin.unshift(m);kaydet();pinCiz();}
+
+ /* ---------- flow ---------- */
+ var sira=[],gorunen=[];
+ function sure(m){return m.soluk?3500:Math.min(15000,Math.max(6000,4500+m.metin.length*70));}
+ function akisEkle(m){
+  // the same person repeating the same thing: count it, don't show it again
+  var son=gorunen.concat(sira).filter(function(x){return x.id===m.id;}).pop();
+  if(son&&son.metin===m.metin){son.kac=(son.kac||1)+1;if(son.el){son.el.replaceWith(son.el=kartAkis(son));}return;}
+  sira.push(m);akisTik();
+ }
+ function kartAkis(m){var el=kart(m,false);var s=document.createElement('i');s.className='sure';el.appendChild(s);m.sEl=s;return el;}
+ function akisTik(){
+  var simdi=Date.now(),degisti=false;
+  while(gorunen.length&&gorunen[0].bitis<=simdi){var g=gorunen.shift();var el=g.el;if(el){el.classList.add('cik');setTimeout(function(e){return function(){e.remove();};}(el),340);}degisti=true;}
+  while(gorunen.length<GORUNUR&&sira.length){
+   var m=sira.shift();
+   // when a queue builds up, everyone gets a little less time (never less than 3.5 s)
+   var hiz=sira.length>10?0.6:sira.length>4?0.8:1;
+   m.bitis=simdi+Math.max(3500,sure(m)*hiz);
+   m.el=kartAkis(m);m.el.classList.add('gir');akisEl.appendChild(m.el);
+   if(gorunen.length&&akisEl.scrollHeight>akisEl.clientHeight+2){m.el.remove();m.el=null;sira.unshift(m);break;} // no room: wait in the queue
+   gorunen.push(m);degisti=true;
+  }
+  gorunen.forEach(function(m){if(m.sEl){var top=Math.max(1,m.bitis-(m.bas||(m.bas=simdi)));m.sEl.style.width=Math.max(0,(m.bitis-simdi)/top*100)+'%';}});
+  document.getElementById('sira').textContent=sira.length?'sırada '+sira.length:'';
+ }
+ setInterval(akisTik,250);
+
+ /* ---------- events from TikFinity ---------- */
+ function mesaj(d){
+  var t=String(d.comment||'').trim();if(!t)return;
+  var id=kimlik(d),yeni=!S.gorulen[id];S.gorulen[id]=1;
+  var m={k:++S.seq,id:id,ad:ad(d),foto:foto(d),metin:t,zaman:Date.now(),tur:tur(t),yeni:yeni&&(ISINDI||DEMO),soluk:sadeceEmoji(t)};
+  if(m.tur&&!m.soluk)pinle(m);else akisEkle(m);
+  if(yeni)kaydet();
+ }
+ var kombo={};
+ function hediye(d){
+  var id=kimlik(d),gid=String(d.giftId||d.giftName||''),grup=id+'|'+gid+'|'+(d.groupId||'');
+  var adet=Math.max(1,Number(d.repeatCount)||1);
+  if(Number(d.giftType)===1&&!d.repeatEnd){kombo[grup]=adet;return;}
+  delete kombo[grup];
+  var jeton=adet*(Number(d.diamondCount)||1);
+  if(jeton<HEDIYE_ESIK)return;
+  pinle({k:++S.seq,id:id,ad:ad(d),foto:foto(d),metin:adet+'× '+(d.giftName||'hediye')+' · '+jeton.toLocaleString('tr-TR')+' jeton',zaman:Date.now(),tur:'hediye'});
+ }
+ function baglan(adresler,nokta,isle){
+  var i=0,el=document.getElementById(nokta);
+  (function ac(){
+   var ws;try{ws=new WebSocket(adresler[i%adresler.length]);}catch(e){i++;setTimeout(ac,3000);return;}
+   ws.onopen=function(){el.classList.add('on');};
+   ws.onmessage=function(e){isle(e.data);};
+   ws.onclose=function(){el.classList.remove('on');i++;setTimeout(ac,2500);};
+   ws.onerror=function(){try{ws.close();}catch(x){}};
+  })();
+ }
+ function tikfinity(raw){var m;try{m=JSON.parse(raw);}catch(e){return;}if(!m||!m.data)return;
+  if(m.event==='chat')mesaj(m.data);else if(m.event==='gift')hediye(m.data);}
+ function tus(raw){var s=String(raw).trim();if(s==='okudum')okudum();else if(s==='geri')geri();}
+
+ document.addEventListener('keydown',function(e){
+  if(e.key===' '||e.key==='Enter'){e.preventDefault();okudum();}
+  else if(e.key==='Backspace'){e.preventDefault();geri();}
+ });
+ pinCiz();
+ if(DEMO){
+  document.getElementById('dTik').classList.add('on');
+  var kisi=[['kerem55','kerem55'],['Ayşe Nur','aysenur.mc'],['Mira','mira.blm'],['tikitoki2.0','tikitoki2.0'],['Deniz','deniztas'],['efe_tr','efe_tr']];
+  var ornek=['selam herkese','abi bugün ejderhayı kesecek misiniz?','RhaelV naber nasılsın','😂😂😂','where are you from?','kanka arkadaki zombi','çok güzel yayın','hapis ne zaman bitiyor','gg','rhaelR çok iyi oynuyor','Hello from Germany!','elmas buldunuz mu','💀','sağ tarafta creeper var'];
+  var n=0;
+  setInterval(function(){var i=n%kisi.length,t=ornek[n%ornek.length];n++;
+   mesaj({uniqueId:kisi[i][1],nickname:kisi[i][0],comment:t});
+   if(n%9===0)hediye({uniqueId:kisi[(i+2)%kisi.length][1],nickname:kisi[(i+2)%kisi.length][0],giftName:'Rose',giftId:5655,diamondCount:1,repeatCount:25,giftType:1,repeatEnd:true});
+  },q.get('hiz')?Number(q.get('hiz')):1600);
+ }else{
+  baglan(['ws://127.0.0.1:21213/','ws://localhost:21213/'],'dTik',tikfinity);
+ }
+ baglan(['ws://127.0.0.1:21314/','ws://localhost:21314/'],'dTus',tus);
+ window.__panel={okudum:okudum,geri:geri,S:S,sira:function(){return sira.length;},gorunen:function(){return gorunen.length;}};
+})();
+</script>
+</body>
+</html>
