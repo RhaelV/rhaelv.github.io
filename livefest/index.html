@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIVE FEST Göstergesi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --zemin: rgba(10,22,36,.86);
+    --kenar: #24496a;
+    --pembe: #ff3d8b;
+    --mavi: #35d6ff;
+    --sari: #ffd54a;
+    --yazi: #ffffff;
+    --soluk: #9fb6cc;
+    --olcek: 1;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:transparent;overflow:hidden}
+  body{font-family:Inter,system-ui,sans-serif;color:var(--yazi);-webkit-font-smoothing:antialiased}
+  #kart{
+    position:absolute;left:8px;top:8px;width:460px;
+    transform:scale(var(--olcek));transform-origin:top left;
+    background:var(--zemin);border:2px solid var(--kenar);border-radius:16px;
+    padding:12px 16px 12px;box-shadow:0 6px 18px rgba(0,0,0,.45);
+    transition:opacity .6s, border-color .3s, box-shadow .3s;
+  }
+  #kart.gizli{opacity:0}
+  .ust{display:flex;align-items:center;gap:10px}
+  .etiket{font-weight:900;font-size:15px;letter-spacing:.04em;padding:4px 10px;border-radius:999px;
+    background:linear-gradient(90deg,var(--pembe),#b53dff);color:#fff;white-space:nowrap}
+  .mesaj{font-weight:900;font-size:21px;letter-spacing:.01em;white-space:nowrap;
+    text-shadow:0 2px 0 rgba(0,0,0,.5)}
+  .orta{display:flex;align-items:center;gap:12px;margin-top:10px;position:relative}
+  .bar{position:relative;flex:1;height:30px;border-radius:9px;background:#08131f;border:2px solid #31597d;overflow:visible}
+  .dolu{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px;
+    background:linear-gradient(90deg,var(--pembe),var(--mavi));transition:width .45s cubic-bezier(.2,.8,.2,1)}
+  .centik{position:absolute;top:3px;bottom:3px;width:2px;background:rgba(0,0,0,.35);border-radius:1px}
+  .sayi{font-weight:900;font-size:28px;min-width:86px;text-align:right;font-variant-numeric:tabular-nums;
+    text-shadow:0 2px 0 rgba(0,0,0,.5);transition:transform .2s}
+  .sayi small{font-size:18px;color:var(--soluk)}
+  .sayi.zipla{transform:scale(1.18)}
+  .alt{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;gap:10px}
+  .zombi{font-weight:900;font-size:18px;color:var(--sari);white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+  .kimler{font-weight:700;font-size:13px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px;text-align:right}
+  .kimler b{color:#fff;font-weight:800}
+  .ucan{position:absolute;top:50%;transform:translate(-50%,-50%) scale(1);font-weight:900;font-size:15px;white-space:nowrap;
+    padding:2px 9px;border-radius:999px;background:#fff;color:#0a1624;box-shadow:0 2px 8px rgba(0,0,0,.45);
+    transition:left .45s cubic-bezier(.2,.8,.2,1),opacity .35s;pointer-events:none;z-index:2}
+  .ucan.pop{animation:pop .22s ease-out}
+  .ucan.sonuk{opacity:0}
+  @keyframes pop{0%{transform:translate(-50%,-50%) scale(.75)}60%{transform:translate(-50%,-50%) scale(1.12)}100%{transform:translate(-50%,-50%) scale(1)}}
+  #doldu{position:absolute;inset:0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(120deg,#ff3d8b,#b53dff 45%,#35d6ff);opacity:0;pointer-events:none;transition:opacity .25s;z-index:5}
+  #doldu .b1{font-weight:900;font-size:34px;letter-spacing:.02em;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+  #doldu .b2{font-weight:900;font-size:22px;color:#fff6c2;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  #kart.dolu-an{border-color:var(--sari);box-shadow:0 0 28px rgba(255,213,74,.7)}
+  #kart.dolu-an #doldu{opacity:1;animation:nabiz .5s ease-in-out 6 alternate}
+  @keyframes nabiz{from{filter:brightness(1)}to{filter:brightness(1.25)}}
+  @media (prefers-reduced-motion: reduce){.ucan,#kart.dolu-an #doldu{animation:none}.dolu{transition:none}}
+</style>
+</head>
+<body>
+<div id="kart" class="gizli">
+  <div class="ust"><span class="etiket">LIVE FEST</span><span class="mesaj">HERKESİN ATTIĞI BİRİKİR</span></div>
+  <div class="orta">
+    <div class="bar" id="bar"><div class="dolu" id="dolu"></div></div>
+    <div class="sayi" id="sayi">0<small>/50</small></div>
+  </div>
+  <div class="alt">
+    <div class="zombi" id="zombi">50 OLUNCA 75 ZOMBİ</div>
+    <div class="kimler" id="kimler"></div>
+  </div>
+  <div id="doldu"><div class="b1">DOLDU!</div><div class="b2" id="doldu2">75 ZOMBİ GELİYOR</div></div>
+</div>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const DEMO = q.has('demo');
+  const olcek = parseFloat(q.get('olcek') || '1');
+  if (olcek > 0) document.documentElement.style.setProperty('--olcek', olcek);
+  const kart = document.getElementById('kart'), bar = document.getElementById('bar'), dolu = document.getElementById('dolu');
+  const sayiEl = document.getElementById('sayi'), zombiEl = document.getElementById('zombi'), kimlerEl = document.getElementById('kimler');
+  const doldu2 = document.getElementById('doldu2');
+  let durum = {sayi:0, hedef:50, zombi:75, sonEkleyenler:[]};
+  let dolduKadar = 0, gizleZamani = null;
+
+  function centikler(hedef){
+    bar.querySelectorAll('.centik').forEach(e => e.remove());
+    const parca = hedef % 5 === 0 && hedef <= 100 ? hedef / 5 : 10;
+    for (let i = 1; i < parca; i++){
+      const c = document.createElement('div'); c.className = 'centik'; c.style.left = (i * 100 / parca) + '%'; bar.appendChild(c);
+    }
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  function ciz(){
+    const h = Math.max(1, durum.hedef|0), s = Math.max(0, Math.min(h, durum.sayi|0));
+    dolu.style.width = (s / h * 100) + '%';
+    sayiEl.innerHTML = s + '<small>/' + h + '</small>';
+    zombiEl.textContent = h + ' OLUNCA ' + durum.zombi + ' ZOMBİ';
+    const k = (durum.sonEkleyenler || []).slice(0, 4);
+    kimlerEl.innerHTML = k.length ? 'son ekleyenler: ' + k.map(a => '<b>' + esc(a) + '</b>').join(', ') : '';
+  }
+  // en son ekleyen tek bir etiketle gosterilir; ayni kisi ust uste atarsa sayi artar (+20 kaan)
+  let etiket = null, etiketAd = '', etiketSay = 0, etiketZaman = 0;
+  function ucur(ad){
+    const h = Math.max(1, durum.hedef|0);
+    if (!etiket || etiketAd !== ad) {
+      if (etiket) { const eski = etiket; eski.classList.add('sonuk'); setTimeout(() => eski.remove(), 400); }
+      etiket = document.createElement('div'); etiket.className = 'ucan'; bar.appendChild(etiket);
+      etiketAd = ad; etiketSay = 0;
+    }
+    etiketSay++;
+    etiket.textContent = '+' + etiketSay + ' ' + ad;
+    const yari = (etiket.offsetWidth / 2) / bar.clientWidth * 100;
+    const x = (durum.sayi / h) * 100;
+    etiket.style.left = Math.max(yari, Math.min(100 - yari, x)) + '%';
+    etiket.classList.remove('pop'); void etiket.offsetWidth; etiket.classList.add('pop');
+    clearTimeout(etiketZaman);
+    const bu = etiket;
+    etiketZaman = setTimeout(() => { bu.classList.add('sonuk'); setTimeout(() => { bu.remove(); if (etiket === bu) etiket = null; }, 400); }, 1800);
+    sayiEl.classList.add('zipla'); setTimeout(() => sayiEl.classList.remove('zipla'), 200);
+  }
+  function doldu(adet){
+    doldu2.textContent = (adet || durum.zombi) + ' ZOMBİ GELİYOR';
+    if (etiket) { etiket.remove(); etiket = null; }
+    kart.classList.add('dolu-an'); dolu.style.width = '100%';
+    clearTimeout(dolduKadar); dolduKadar = setTimeout(() => { kart.classList.remove('dolu-an'); ciz(); }, 4000);
+  }
+  function al(m){
+    let hedefOnce = durum.hedef;
+    durum = Object.assign(durum, m);
+    if (durum.hedef !== hedefOnce) centikler(durum.hedef);
+    kart.classList.toggle('gizli', durum.acik === false);
+    if (m.olay === 'doldu') { doldu(m.adet); return; }
+    if (!kart.classList.contains('dolu-an')) ciz();
+    if (m.olay === 'ekle' && m.son) ucur(m.son);
+  }
+  centikler(50); ciz();
+
+  if (DEMO){
+    kart.classList.remove('gizli');
+    const adlar = ['kaan','CAN','Mert','The Forgotton Records','Adem','SrK','ayşe'];
+    let s = 37, son = [];
+    setInterval(() => {
+      const ad = adlar[Math.floor(Math.random() * adlar.length)];
+      son.unshift(ad); son = son.slice(0, 5); s++;
+      if (s >= 50) { al({olay:'doldu', sayi:0, hedef:50, zombi:75, adet:75, son:ad, sonEkleyenler:son}); s = 0; }
+      else al({olay:'ekle', sayi:s, hedef:50, zombi:75, son:ad, sonEkleyenler:son});
+    }, 1100);
+    return;
+  }
+  function bagla(){
+    let ws;
+    try { ws = new WebSocket('ws://127.0.0.1:21315'); } catch (e) { setTimeout(bagla, 2000); return; }
+    ws.onopen = () => { clearTimeout(gizleZamani); };
+    ws.onmessage = ev => { try { al(JSON.parse(ev.data)); if (durum.acik !== false) kart.classList.remove('gizli'); } catch (e) {} };
+    ws.onclose = () => { clearTimeout(gizleZamani); gizleZamani = setTimeout(() => kart.classList.add('gizli'), 4000); setTimeout(bagla, 2000); };
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  }
+  bagla();
+})();
+</script>
+</body>
+</html>
