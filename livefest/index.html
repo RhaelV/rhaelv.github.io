@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LIVE FEST Göstergesi</title>
+<title>LIVE FEST Meter</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&display=swap" rel="stylesheet">
@@ -32,7 +32,7 @@
   .ust{display:flex;align-items:center;gap:10px}
   .etiket{font-weight:900;font-size:15px;letter-spacing:.04em;padding:4px 10px;border-radius:999px;
     background:linear-gradient(90deg,var(--pembe),#b53dff);color:#fff;white-space:nowrap}
-  .mesaj{font-weight:900;font-size:21px;letter-spacing:.01em;white-space:nowrap;
+  .mesaj{font-weight:900;font-size:19.5px;letter-spacing:0;white-space:nowrap;
     text-shadow:0 2px 0 rgba(0,0,0,.5)}
   .orta{display:flex;align-items:center;gap:12px;margin-top:10px;position:relative}
   .bar{position:relative;flex:1;height:30px;border-radius:9px;background:#08131f;border:2px solid #31597d;overflow:visible}
@@ -65,16 +65,16 @@
 </head>
 <body>
 <div id="kart" class="gizli">
-  <div class="ust"><span class="etiket">LIVE FEST</span><span class="mesaj">HERKESİN ATTIĞI BİRİKİR</span></div>
+  <div class="ust"><span class="etiket">LIVE FEST</span><span class="mesaj">EVERYONE FILLS IT TOGETHER</span></div>
   <div class="orta">
     <div class="bar" id="bar"><div class="dolu" id="dolu"></div></div>
     <div class="sayi" id="sayi">0<small>/50</small></div>
   </div>
   <div class="alt">
-    <div class="zombi" id="zombi">50 OLUNCA 75 ZOMBİ</div>
+    <div class="zombi" id="zombi">AT 50 → 75 ZOMBIES</div>
     <div class="kimler" id="kimler"></div>
   </div>
-  <div id="doldu"><div class="b1">DOLDU!</div><div class="b2" id="doldu2">75 ZOMBİ GELİYOR</div></div>
+  <div id="doldu"><div class="b1">FULL!</div><div class="b2" id="doldu2">75 ZOMBIES INCOMING</div></div>
 </div>
 <script>
 (() => {
@@ -100,9 +100,9 @@
     const h = Math.max(1, durum.hedef|0), s = Math.max(0, Math.min(h, durum.sayi|0));
     dolu.style.width = (s / h * 100) + '%';
     sayiEl.innerHTML = s + '<small>/' + h + '</small>';
-    zombiEl.textContent = h + ' OLUNCA ' + durum.zombi + ' ZOMBİ';
+    zombiEl.textContent = 'AT ' + h + ' → ' + durum.zombi + (durum.zombi === 1 ? ' ZOMBIE' : ' ZOMBIES');
     const k = (durum.sonEkleyenler || []).slice(0, 4);
-    kimlerEl.innerHTML = k.length ? 'son ekleyenler: ' + k.map(a => '<b>' + esc(a) + '</b>').join(', ') : '';
+    kimlerEl.innerHTML = k.length ? 'latest: ' + k.map(a => '<b>' + esc(a) + '</b>').join(', ') : '';
   }
   // en son ekleyen tek bir etiketle gosterilir; ayni kisi ust uste atarsa sayi artar (+20 kaan)
   let etiket = null, etiketAd = '', etiketSay = 0, etiketZaman = 0;
@@ -125,7 +125,7 @@
     sayiEl.classList.add('zipla'); setTimeout(() => sayiEl.classList.remove('zipla'), 200);
   }
   function doldu(adet){
-    doldu2.textContent = (adet || durum.zombi) + ' ZOMBİ GELİYOR';
+    doldu2.textContent = (adet || durum.zombi) + ' ZOMBIES INCOMING';
     if (etiket) { etiket.remove(); etiket = null; }
     kart.classList.add('dolu-an'); dolu.style.width = '100%';
     clearTimeout(dolduKadar); dolduKadar = setTimeout(() => { kart.classList.remove('dolu-an'); ciz(); }, 4000);
