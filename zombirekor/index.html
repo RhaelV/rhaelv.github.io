@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zombi Rekoru</title>
+<!--
+  RhaelV - Zombi Rekoru yayin karti
+  Veri: sunucudaki "Zombi Rekoru" modu (ws://127.0.0.1:21320). Yayin boyunca en cok zombi atan izleyici.
+  TikTok LIVE Studio / OBS: Link (tarayici) kaynagi olarak ekle, onerilen boyut 600 x 220. Arka plan seffaf.
+  Secenekler:  ?demo=1  ornek veriyle gosterir   ?boyut=2  (varsayilan 3, 1 tasarim pikseli = 3 ekran pikseli)
+-->
+<style>
+@font-face{font-family:'Pixelify Sans';src:url('../fonts/pixelify-sans.woff2') format('woff2');font-weight:400 700;font-display:block}
+:root{--u:3px;--altin:#FFAA00;--altin-koyu:#C77800;--kirmizi:#FF5555;--zemin:rgba(16,0,16,.85);--cerceve:#100010;--mor:#4A12D8}
+html,body{margin:0;background:transparent;overflow:hidden}
+body{font-family:'Pixelify Sans',monospace;color:#fff;-webkit-font-smoothing:antialiased}
+.kart{position:absolute;left:calc(2*var(--u));top:calc(2*var(--u));width:calc(186*var(--u));box-sizing:border-box;
+  padding:calc(5*var(--u)) calc(8*var(--u)) calc(7*var(--u));background:var(--zemin);border:calc(2*var(--u)) solid var(--cerceve);
+  box-shadow:inset 0 0 0 calc(2*var(--u)) var(--mor);display:flex;flex-direction:column;gap:calc(4*var(--u));
+  transition:opacity .35s ease,transform .35s ease}
+.kart.gizli{opacity:0;transform:translateY(calc(-6*var(--u)))}
+.ust{display:flex;align-items:center;gap:calc(5*var(--u));text-shadow:var(--u) var(--u) 0 rgba(0,0,0,.6)}
+.ust svg{width:calc(12*var(--u));height:calc(9*var(--u));shape-rendering:crispEdges}
+.baslik{font-size:calc(10*var(--u));font-weight:600;letter-spacing:var(--u);color:var(--altin)}
+.govde{display:flex;align-items:center;gap:calc(7*var(--u))}
+.gul{width:calc(36*var(--u));height:calc(36*var(--u));flex:none;image-rendering:auto}
+.bilgi{display:flex;flex-direction:column;gap:var(--u);min-width:0;text-shadow:var(--u) var(--u) 0 rgba(0,0,0,.6)}
+.isim{font-size:calc(12*var(--u));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.satir{display:flex;align-items:baseline;gap:calc(5*var(--u))}
+.sayi{font-size:calc(19*var(--u));font-weight:600;color:var(--kirmizi);line-height:1;display:inline-block}
+.birim{font-size:calc(10*var(--u));font-weight:600;color:var(--kirmizi)}
+/* tek orkestrali an: yeni rekor sahibi gelince kart bir kez parlar, sayi artinca kucuk bir sicrama */
+.kart.yeni{animation:parla .9s ease-out}
+@keyframes parla{0%{box-shadow:inset 0 0 0 calc(2*var(--u)) var(--mor),0 0 0 0 rgba(255,170,0,.0)}
+  25%{box-shadow:inset 0 0 0 calc(2*var(--u)) var(--altin),0 0 calc(10*var(--u)) calc(2*var(--u)) rgba(255,170,0,.55)}
+  100%{box-shadow:inset 0 0 0 calc(2*var(--u)) var(--mor),0 0 0 0 rgba(255,170,0,0)}}
+.sayi.zip{animation:zip .35s ease-out}
+@keyframes zip{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.kart,.kart.yeni,.sayi.zip{animation:none;transition:none}}
+</style>
+</head>
+<body>
+<div class="kart gizli" id="kart" aria-live="polite">
+  <div class="ust">
+    <svg viewBox="0 0 10 7" aria-hidden="true"><rect x="0" y="1" width="1" height="6" fill="#FFAA00"/><rect x="9" y="1" width="1" height="6" fill="#FFAA00"/><rect x="4" y="0" width="2" height="7" fill="#FFAA00"/><rect x="1" y="3" width="8" height="4" fill="#FFAA00"/><rect x="2" y="2" width="1" height="1" fill="#FFAA00"/><rect x="7" y="2" width="1" height="1" fill="#FFAA00"/><rect x="1" y="6" width="8" height="1" fill="#C77800"/></svg>
+    <div class="baslik">ZOMBİ REKORU</div>
+  </div>
+  <div class="govde">
+    <img class="gul" src="gul.png" alt="">
+    <div class="bilgi">
+      <div class="isim" id="isim"></div>
+      <div class="satir"><span class="sayi" id="sayi">0</span><span class="birim">ZOMBİ</span></div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const boyut = parseFloat(q.get('boyut'));
+  if (boyut > 0 && boyut <= 10) document.documentElement.style.setProperty('--u', boyut + 'px');
+  const kart = document.getElementById('kart'), isimEl = document.getElementById('isim'), sayiEl = document.getElementById('sayi');
+  let sonIsim = '', sonSayi = -1, gizleZamani = 0;
+
+  const binlik = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  function yeniden(el, sinif){ el.classList.remove(sinif); void el.offsetWidth; el.classList.add(sinif); }
+
+  function al(m){
+    if (!m || !m.gorunur || !m.isim){ kart.classList.add('gizli'); sonIsim = ''; sonSayi = -1; return; }
+    const isimDegisti = m.isim !== sonIsim, sayiDegisti = m.sayi !== sonSayi;
+    isimEl.textContent = m.isim;
+    sayiEl.textContent = binlik(m.sayi);
+    const ilk = kart.classList.contains('gizli');
+    kart.classList.remove('gizli');
+    if (isimDegisti && !ilk) yeniden(kart, 'yeni');
+    else if (sayiDegisti && !ilk) yeniden(sayiEl, 'zip');
+    sonIsim = m.isim; sonSayi = m.sayi;
+  }
+
+  if (q.has('demo')){
+    const adlar = ['zombi_avcisi34', 'mert.k', 'Ayşenur ✿', 'The Forgotton Records'];
+    let a = 0, s = 40;
+    al({gorunur:true, isim:adlar[0], sayi:s});
+    setInterval(() => {
+      s += 1 + Math.floor(Math.random() * 6);
+      if (Math.random() < 0.15) a = (a + 1) % adlar.length;
+      al({gorunur:true, isim:adlar[a], sayi:s});
+    }, 1400);
+    return;
+  }
+
+  function bagla(){
+    let ws;
+    try { ws = new WebSocket('ws://127.0.0.1:21320'); } catch (e) { setTimeout(bagla, 2000); return; }
+    ws.onopen = () => clearTimeout(gizleZamani);
+    ws.onmessage = ev => { try { al(JSON.parse(ev.data)); } catch (e) {} };
+    ws.onclose = () => {
+      clearTimeout(gizleZamani);
+      gizleZamani = setTimeout(() => { kart.classList.add('gizli'); sonIsim = ''; sonSayi = -1; }, 4000);
+      setTimeout(bagla, 2000);
+    };
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  }
+  bagla();
+})();
+</script>
+</body>
+</html>
