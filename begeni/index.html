@@ -12,7 +12,7 @@
  - Profil fotoğrafı TikFinity'nin gönderdiği adresten gelir; açılmazsa baş harf görünür.
  - Yeni yayın: odanın toplam beğenisi sıfırlanınca ya da 3 saat beğeni gelmeyince liste kendiliğinden sıfırlanır.
  - v7: kural kartları: 2.500 beğeni = 5 zombi, takip et = 1 zombi. Sarı kalp ve takip seviyesi kalktı.
- - v8: üstteki zombi kartları ve alttaki "1.000 beğeni = +5 puan" yazısı varsayılan gizli (?kural=ust, ?puanyazi=1 ile geri gelir).
+ - v9 (13.12.2026): puan kuralı 200 beğeni = +1 puan (satır çubukları buna göre). v8: üstteki zombi kartları ve alttaki "beğeni = puan" yazısı varsayılan gizli (?kural=ust, ?puanyazi=1 ile geri gelir).
  - v5: f temasında 6-10. sıradakiler listenin altındaki tek satırda 3 saniyede bir sırayla görünür (?donen=0 kapatır, ?donen=1 diğer temalarda açar).
  - Adres ekleri: ?tema=a|b|c|d|e|f (e = sade 2, f = kartlar), ?demo=1 sahte beğenilerle canlı dener, ?onizleme=1 örnek liste, ?durum=1 bağlantı noktası.
  - Yazı tipleri (SIL Open Font License) sayfanın içine gömülü.
@@ -199,7 +199,7 @@ body.durum .nokta{display:block}
 <script>
 (function(){
  var GOSTER=5;                       // kaç kişi görünsün
- var ESIK=1000,PUAN=5;               // her 1000 beğeni = 5 puan (TikFinity'deki "Beğeni Puan" kuralıyla aynı olmalı)
+ var ESIK=200,PUAN=1;                // her 200 beğeni = 1 puan (TikFinity'deki "Beğeni Puan" kuralıyla aynı olmalı)
  var YENI_YAYIN_MS=3*60*60*1000;     // bu kadar süre beğeni gelmezse yeni yayın sayılır
  var ANAHTAR='rhaelv-begeni-v1';
  var q=new URLSearchParams(location.search);
