@@ -83,6 +83,11 @@ body.arka{background:#2a3140}
 @keyframes pop{0%{opacity:0;transform:scale(.4) rotate(-4deg)}12%{opacity:1;transform:scale(1.15) rotate(-4deg)}22%{transform:scale(1) rotate(-4deg)}75%{opacity:1;transform:translateY(-6px) rotate(-4deg)}100%{opacity:0;transform:translateY(-46px) rotate(-4deg)}}
 .kart.kaz{box-shadow:0 0 0 4px var(--ink),0 0 0 8px var(--mint),0 0 40px rgba(110,231,183,.55)}
 #bos{position:absolute;left:58px;right:60px;top:330px;font-weight:900;font-size:50px;line-height:1.2;color:var(--soft)}
+.gorevler{position:absolute;left:45px;right:45px;top:350px;display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}
+.gorev{height:104px;border-radius:24px;padding:12px 22px;box-sizing:border-box;background:rgba(7,8,12,.42);box-shadow:0 0 0 4px var(--ink),inset 0 0 0 2px rgba(255,255,255,.08);display:flex;flex-direction:column;justify-content:center;gap:4px}
+.gorev b{font-weight:900;font-size:33px;color:var(--gold);white-space:nowrap;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
+.gorev span{font-weight:800;font-size:26px;color:var(--soft);white-space:nowrap;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+.sonuc{position:absolute;left:58px;right:60px;font-weight:900;font-size:38px;white-space:nowrap}
 #nokta{position:absolute;right:20px;top:20px;width:14px;height:14px;border-radius:50%;background:#ff4d6d;box-shadow:0 0 0 3px var(--ink);display:none}
 #nokta.acik{background:var(--mint)}
 body.durum #nokta{display:block}
@@ -91,7 +96,7 @@ body.durum #nokta{display:block}
 </head>
 <body>
 <div id="sahne">
- <div id="bar"><i><b></b></i><i><b></b></i><i><b></b></i></div>
+ <div id="bar"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
 
  <section class="slide" id="s-liste">
   <div class="eb o" style="color:var(--red)"><s style="background:var(--red)"></s>CANLI</div>
@@ -126,6 +131,14 @@ body.durum #nokta{display:block}
   <div class="hedef o" style="top:858px"><span>Kime?</span><span class="chip"><span class="mono" style="color:var(--mint)">!taraf1</span><b>Ege</b></span><span class="chip"><span class="mono" style="color:var(--pink)">!taraf2</span><b>Ayşe</b></span></div>
   <div class="foot o" style="top:944px;font-size:36px">Bir kez yaz, seçimin kalır · Puanın: <span class="mono" style="color:var(--lav)">!puan</span></div>
  </section>
+ <section class="slide" id="s-cark">
+  <div class="eb o" style="color:var(--gold)"><s style="background:var(--gold)"></s>SCEPTRE GÖNDER</div>
+  <div class="tt o">GÖREV <span style="color:var(--gold)">ÇARKI</span></div>
+  <div class="cap o" style="top:272px;color:var(--soft)">Çark döner, <em style="color:var(--gold)">8 görevden biri</em> gelir</div>
+  <div class="gorevler"><div class="gorev"><b>ZOMBİ DALGASI</b><span>3 dk'da 100 zombi</span></div><div class="gorev"><b>HASAR ALMA</b><span>2 dk hiç hasar yok</span></div><div class="gorev"><b>HAZİNE AVI</b><span>4 dk'da sandığı bul</span></div><div class="gorev"><b>USTA</b><span>4 dk'da 5 eşya üret</span></div><div class="gorev"><b>NETHER BASKINI</b><span>Nether'da yaratık avı</span></div><div class="gorev"><b>KIRMIZI IŞIK</b><span>300 blok git, kırmızıda dur</span></div><div class="gorev"><b>MADENCİ</b><span>5 dk'da 3 çeşit maden</span></div><div class="gorev"><b>KOLEKSİYONCU</b><span>4 dk'da 5 eşya topla</span></div></div>
+  <div class="sonuc o" style="top:840px;color:var(--mint)">Başarırsak <span style="color:#fff">→</span> +1 kalp geri</div>
+  <div class="sonuc o" style="top:900px;color:var(--red)">Başaramazsak <span style="color:#fff">→</span> ikimiz de −1 kalp</div>
+ </section>
  <div id="nokta"></div>
 </div>
 
@@ -146,8 +159,9 @@ body.durum #nokta{display:block}
  /* sayfa döngüsü */
  var SAYFA=[{el:document.getElementById('s-liste'),sn:LISTE_SN,renk:'var(--red)'},
             {el:document.getElementById('s-kazan'),sn:PUAN_SN,renk:'var(--mint)'},
-            {el:document.getElementById('s-harca'),sn:PUAN_SN,renk:'var(--lav)'}];
- var cubuk=document.querySelectorAll('#bar b'),aktif=-1,sabit={liste:0,kazan:1,harca:2}[q.get('sayfa')];
+            {el:document.getElementById('s-harca'),sn:PUAN_SN,renk:'var(--lav)'},
+            {el:document.getElementById('s-cark'),sn:PUAN_SN,renk:'var(--gold)'}];
+ var cubuk=document.querySelectorAll('#bar b'),aktif=-1,sabit={liste:0,kazan:1,harca:2,cark:3}[q.get('sayfa')];
  function goster(i){
   aktif=i;
   SAYFA.forEach(function(s,j){
